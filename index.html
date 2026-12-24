@@ -2,12 +2,12 @@
 <html lang="de">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#111827"><title>Dart Kratzer Turnier</title>
+<meta name="theme-color" content="#e8eef7"><title>Dart Kratzer Turnier</title>
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-:root{color-scheme:dark;--bg:#0b1020;--panel:#151d30;--panel2:#202b42;--line:#33415e;--text:#f4f6fb;--muted:#aab5ca;--green:#23c483;--red:#ef6262;--gold:#f2bd4b}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#0b1020,#111a2c);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
-header{padding:22px max(16px,calc((100vw - 1100px)/2));background:#0b1020;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+:root{color-scheme:light;--bg:#edf2f8;--panel:#ffffff;--panel2:#e4ebf5;--line:#c8d3e2;--text:#172235;--muted:#58677d;--green:#20b981;--red:#d94b55;--gold:#d99a22}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#f5f8fc,#e8eef7);color:var(--text);font:16px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px max(16px,calc((100vw - 1100px)/2));background:#f8fafd;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 h1{font-size:clamp(23px,4vw,32px);margin:0}header p{margin:4px 0 0;color:var(--muted);font-size:13px}
 main{max-width:1100px;margin:auto;padding:18px 16px 48px}.tabs{display:flex;gap:8px;overflow:auto;margin-bottom:18px}
 button,.tab{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:11px 15px;border-radius:11px;font-weight:650;cursor:pointer}
@@ -16,7 +16,7 @@ button.primary{background:var(--green);border-color:var(--green);color:#062217}b
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px}
 h2{font-size:20px;margin:0 0 14px}h3{font-size:16px;margin:0 0 10px}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:135px}
-label{color:var(--muted);font-size:13px}input,select{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#0d1526;color:var(--text);font:inherit}
+label{color:var(--muted);font-size:13px}input,select,textarea{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--text);font:inherit}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}.stat b{font-size:25px;display:block}.stat span{font-size:12px;color:var(--muted)}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-weight:600}
 .pill{display:inline-block;padding:3px 8px;border-radius:20px;font-size:12px;background:var(--panel2)}.out{color:#ff8585}.active{color:#61e0ac}
@@ -26,13 +26,13 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px
 @media(max-width:620px){.stats{grid-template-columns:repeat(2,1fr)}.match{grid-template-columns:1fr auto 1fr}.match button{font-size:12px;padding:8px 6px}th,td{font-size:12px;padding:9px 5px}}
 </style></head>
 <body>
-<header><div><h1>🎯 Dart Kratzer Turnier</h1><p>501 Master Out · Herren 3 Kratzer · Damen 4 Kratzer</p></div><div class="actions"><button id="exportBtn">Sicherung exportieren</button><button id="importBtn">Importieren</button><input id="importFile" type="file" accept="application/json" class="hidden"></div></header>
+<header><div><h1>🎯 Dart Kratzer Turnier</h1><p>501 Master Out · Kratzerlimit je Teilnehmer: 3 oder 4</p></div><div class="actions"><button id="exportBtn">Sicherung exportieren</button><button id="importBtn">Importieren</button><input id="importFile" type="file" accept="application/json" class="hidden"></div></header>
 <main>
 <div class="stats"><div class="stat"><b id="total">0</b><span>Teilnehmer</span></div><div class="stat"><b id="remaining">0</b><span>Noch im Turnier</span></div><div class="stat"><b id="round">0</b><span>Spielrunden</span></div><div class="stat"><b id="games">0</b><span>Gespielte Matches</span></div></div>
 <nav class="tabs"><button class="tab active" data-tab="players">Teilnehmer</button><button class="tab" data-tab="matches">Spielrunde</button><button class="tab" data-tab="ranking">Rangliste</button><button class="tab" data-tab="settings">Einstellungen</button></nav>
 <section id="players" class="page">
-<div class="panel"><h2>Teilnehmer hinzufügen</h2><form id="addForm" class="row"><div class="field"><label>Name</label><input id="name" required maxlength="50" placeholder="Vor- und Nachname"></div><div class="field"><label>Geschlecht / Kratzerlimit</label><select id="gender"><option value="m">Herren · 3 Kratzer</option><option value="f">Damen · 4 Kratzer</option></select></div><button class="primary">Hinzufügen</button></form><p class="small">Bis zu 60 Personen. Du kannst Teilnehmer einzeln eintragen oder eine Namensliste einfügen.</p>
-<div class="row"><div class="field"><label>Mehrere Namen (ein Name pro Zeile)</label><textarea id="bulk" rows="3" placeholder="Max Mustermann&#10;Erika Musterfrau"></textarea></div><button id="bulkBtn">Liste hinzufügen</button></div></div>
+<div class="panel"><h2>Teilnehmer hinzufügen</h2><form id="addForm" class="row"><div class="field"><label>Name</label><input id="name" required maxlength="50" placeholder="Vor- und Nachname"></div><div class="field"><label>Geschlecht</label><select id="gender"><option value="m">Herren</option><option value="f">Damen</option></select></div><div class="field"><label>Kratzerlimit</label><select id="scratchLimit"><option value="3">3 Kratzer</option><option value="4">4 Kratzer</option></select></div><button class="primary">Hinzufügen</button></form><p class="small">Bis zu 60 Personen. Du kannst Teilnehmer einzeln eintragen oder eine Namensliste einfügen.</p>
+<div class="row"><div class="field"><label>Mehrere Namen (ein Name pro Zeile)</label><textarea id="bulk" rows="3" placeholder="Max Mustermann&#10;Erika Musterfrau"></textarea></div><div class="field"><label>Geschlecht für diese Liste</label><select id="bulkGender"><option value="m">Herren</option><option value="f">Damen</option></select></div><div class="field"><label>Kratzerlimit für diese Liste</label><select id="bulkLimit"><option value="3">3 Kratzer</option><option value="4">4 Kratzer</option></select></div><button id="bulkBtn">Liste hinzufügen</button></div></div>
 <div class="panel"><div class="row" style="justify-content:space-between"><h2>Teilnehmerliste</h2><span class="pill" id="countLabel">0 / 60</span></div><div style="overflow:auto"><table><thead><tr><th>Name</th><th>Gruppe</th><th>Kratzer</th><th>Status</th><th></th></tr></thead><tbody id="playerRows"></tbody></table></div></div>
 </section>
 <section id="matches" class="page hidden">
@@ -40,21 +40,21 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px
 <div class="panel"><h3>Regeln</h3><p class="small">Gespielt wird 501 Master Out. Das Ergebnis wird nach dem Match eingetragen, indem du den Sieger auswählst. Die App vergibt automatisch einen Kratzer an den Verlierer. Bei ungerader Teilnehmerzahl erhält ein zufällig ausgewählter Spieler ein Freilos, ohne Kratzer.</p></div>
 </section>
 <section id="ranking" class="page hidden"><div class="panel"><h2>Rangliste</h2><div style="overflow:auto"><table><thead><tr><th>Platz</th><th>Name</th><th>Gruppe</th><th>Kratzer</th><th>Status</th></tr></thead><tbody id="rankingRows"></tbody></table></div></div></section>
-<section id="settings" class="page hidden"><div class="panel"><h2>Turnier-Einstellungen</h2><div class="row"><div class="field"><label>Turniername</label><input id="tournamentName" placeholder="z. B. Kratzerturnier 2026"></div><button id="saveSettings">Speichern</button></div><p class="small">Spielmodus und Kratzerlimits sind fest eingestellt: 501 Master Out, Herren 3, Damen 4. Alle Daten werden lokal auf diesem Gerät gespeichert. Für die Nutzung auf mehreren Geräten bitte regelmäßig eine Sicherung exportieren und auf dem anderen Gerät importieren.</p><button class="danger" id="resetBtn">Turnier komplett zurücksetzen</button></div></section>
+<section id="settings" class="page hidden"><div class="panel"><h2>Turnier-Einstellungen</h2><div class="row"><div class="field"><label>Turniername</label><input id="tournamentName" placeholder="z. B. Kratzerturnier 2026"></div><button id="saveSettings">Speichern</button></div><p class="small">Spielmodus: 501 Master Out. Für jeden Teilnehmer kannst du unabhängig vom Geschlecht 3 oder 4 Kratzer festlegen. Alle Daten werden lokal auf diesem Gerät gespeichert. Für die Nutzung auf mehreren Geräten bitte regelmäßig eine Sicherung exportieren und auf dem anderen Gerät importieren.</p><button class="danger" id="resetBtn">Turnier komplett zurücksetzen</button></div></section>
 </main>
 <script>
 const KEY='dartKratzerV1';
 let state=load();
 function fresh(){return {name:'Dart Kratzer Turnier',players:[],rounds:[],matches:[],nextId:1,roundNo:0}}
-function load(){try{return JSON.parse(localStorage.getItem(KEY))||fresh()}catch{return fresh()}}
+function load(){try{let x=JSON.parse(localStorage.getItem(KEY))||fresh();(x.players||[]).forEach(p=>{if(!p.scratchLimit)p.scratchLimit=p.gender==='f'?4:3});return x}catch{return fresh()}}
 function save(){localStorage.setItem(KEY,JSON.stringify(state));render()}
 const $=id=>document.getElementById(id);
 function active(){return state.players.filter(p=>!p.out)}
-function limit(p){return p.gender==='f'?4:3}
+function limit(p){return Number(p.scratchLimit)||(p.gender==='f'?4:3)}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function addPlayer(name,gender){name=name.trim();if(!name)return;if(state.players.length>=60)throw Error('Maximal 60 Teilnehmer erlaubt.');if(state.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))throw Error('Name bereits vorhanden: '+name);state.players.push({id:state.nextId++,name,gender,scratches:0,out:false})}
-$('addForm').addEventListener('submit',e=>{e.preventDefault();try{addPlayer($('name').value,$('gender').value);$('name').value='';save()}catch(err){alert(err.message)}});
-$('bulkBtn').onclick=()=>{try{let names=$('bulk').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);for(const n of names)addPlayer(n,'m');$('bulk').value='';save()}catch(e){alert(e.message);save()}};
+function addPlayer(name,gender,scratchLimit){name=name.trim();if(!name)return;if(state.players.length>=60)throw Error('Maximal 60 Teilnehmer erlaubt.');if(state.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))throw Error('Name bereits vorhanden: '+name);state.players.push({id:state.nextId++,name,gender,scratchLimit:Number(scratchLimit)||3,scratches:0,out:false})}
+$('addForm').addEventListener('submit',e=>{e.preventDefault();try{addPlayer($('name').value,$('gender').value,$('scratchLimit').value);$('name').value='';save()}catch(err){alert(err.message)}});
+$('bulkBtn').onclick=()=>{try{let names=$('bulk').value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);for(const n of names)addPlayer(n,$('bulkGender').value,$('bulkLimit').value);$('bulk').value='';save()}catch(e){alert(e.message);save()}};
 function draw(){let ps=active();if(ps.length<2){alert('Es müssen mindestens zwei aktive Teilnehmer vorhanden sein.');return}if(state.matches.some(m=>m.round===state.roundNo&&!m.done)){alert('Bitte zuerst alle Spiele der aktuellen Runde abschließen.');return}
 state.roundNo++;let shuffled=[...ps].sort(()=>Math.random()-.5);let bye=null;if(shuffled.length%2){bye=shuffled.pop();state.rounds.push({round:state.roundNo,bye:bye.id});}
 for(let i=0;i<shuffled.length;i+=2)state.matches.push({id:'m'+Date.now()+'_'+i,round:state.roundNo,a:shuffled[i].id,b:shuffled[i+1].id,done:false,winner:null});
@@ -68,7 +68,7 @@ let current=state.matches.filter(m=>m.round===state.roundNo);let bye=state.round
 $('matchList').innerHTML=current.map(m=>{let a=player(m.a),b=player(m.b);return `<div class="match"><div><b>${escapeHtml(a?.name||'')}</b><div class="small">${a?.scratches??0}/${a?limit(a):0} Kratzer</div></div><div class="versus">GEGEN</div><div style="text-align:right"><b>${escapeHtml(b?.name||'')}</b><div class="small">${b?.scratches??0}/${b?limit(b):0} Kratzer</div></div>${m.done?`<div class="small" style="grid-column:1/-1">Sieger: <b>${escapeHtml(player(m.winner)?.name||'')}</b></div>`:`<div class="actions" style="grid-column:1/-1"><button class="primary" onclick="finishMatch('${m.id}',${m.a})"> ${escapeHtml(a?.name||'')} gewinnt</button><button class="primary" onclick="finishMatch('${m.id}',${m.b})">${escapeHtml(b?.name||'')} gewinnt</button></div>`}</div>`}).join('')||'<p class="small">Noch keine Spiele in dieser Runde.</p>';
 let sorted=[...state.players].sort((a,b)=>Number(a.out)-Number(b.out)||a.scratches-b.scratches||a.name.localeCompare(b.name));$('rankingRows').innerHTML=sorted.map((p,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(p.name)}</td><td>${p.gender==='f'?'Damen':'Herren'}</td><td>${p.scratches}/${limit(p)}</td><td class="${p.out?'out':'active'}">${p.out?'Ausgeschieden':'Aktiv'}</td></tr>`).join('');
 }
-window.editPlayer=id=>{let p=player(id),n=prompt('Name ändern:',p.name);if(n&&n.trim()){p.name=n.trim();save()}};
+window.editPlayer=id=>{let p=player(id),n=prompt('Name ändern:',p.name);if(n===null)return;if(n.trim())p.name=n.trim();let g=prompt('Geschlecht eingeben: m = Herren, f = Damen',p.gender);if(g!==null&&(g.toLowerCase()==='m'||g.toLowerCase()==='f'))p.gender=g.toLowerCase();let l=prompt('Kratzerlimit eingeben: 3 oder 4',String(limit(p)));if(l!==null&&(l==='3'||l==='4'))p.scratchLimit=Number(l);p.out=p.scratches>=limit(p);save()};
 window.removePlayer=id=>{if(confirm('Teilnehmer wirklich löschen? Bereits gespeicherte Spiele bleiben im Turnierverlauf.')){state.players=state.players.filter(p=>p.id!==id);save()}};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab))});
 $('saveSettings').onclick=()=>{state.name=$('tournamentName').value.trim()||'Dart Kratzer Turnier';save();alert('Einstellungen gespeichert.')};
