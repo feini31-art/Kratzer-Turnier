@@ -20,7 +20,7 @@ label{color:var(--muted);font-size:13px}input,select,textarea{width:100%;padding
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}.stat b{font-size:25px;display:block}.stat span{font-size:12px;color:var(--muted)}
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid var(--line);font-size:14px}th{color:var(--muted);font-weight:600}
 .pill{display:inline-block;padding:3px 8px;border-radius:20px;font-size:12px;background:var(--panel2)}.out{color:#ff8585}.active{color:#61e0ac}
-.match{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}.match:last-child{border:0}.versus{color:var(--muted);font-size:12px}
+.match{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}.match:last-child{border:0}.versus{color:var(--muted);font-size:12px}.machine-group{border:1px solid var(--line);border-radius:12px;padding:12px;margin:12px 0;background:#f7f9fc}.machine-title{font-weight:750;margin-bottom:6px;color:#245b8f}.machine-players{font-size:13px;color:var(--muted);margin-bottom:6px}
 .actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{padding:8px 10px;font-size:13px}
 .small{color:var(--muted);font-size:13px;line-height:1.5}.hidden{display:none!important}.notice{padding:12px;border-radius:10px;background:#1b3b34;color:#b8f5db;margin-bottom:12px}
 @media(max-width:620px){.stats{grid-template-columns:repeat(2,1fr)}.match{grid-template-columns:1fr auto 1fr}.match button{font-size:12px;padding:8px 6px}th,td{font-size:12px;padding:9px 5px}}
@@ -35,8 +35,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px
 <div class="panel"><div class="row" style="justify-content:space-between"><h2>Teilnehmerliste</h2><span class="pill" id="countLabel">0 / 60</span></div><div style="overflow:auto"><table><thead><tr><th>Name</th><th>Kratzer</th><th>Status</th><th></th></tr></thead><tbody id="playerRows"></tbody></table></div></div>
 </section>
 <section id="matches" class="page hidden">
-<div class="panel"><div class="row" style="justify-content:space-between"><div><h2>Spielrunde</h2><p class="small">Verlierer erhält einen Kratzer. Beim Erreichen des Limits scheidet der Spieler aus.</p></div><button class="primary" id="drawBtn">Nächste Runde auslosen</button></div><div id="roundInfo" class="small">Noch keine Runde ausgelost.</div><div id="matchList"></div></div>
-<div class="panel"><h3>Regeln</h3><p class="small">Gespielt wird 501 Master Out. Das Ergebnis wird nach dem Match eingetragen, indem du den Sieger auswählst. Die App vergibt automatisch einen Kratzer an den Verlierer. Bei ungerader Teilnehmerzahl erhält ein zufällig ausgewählter Spieler ein Freilos, ohne Kratzer.</p></div>
+<div class="panel"><div class="row" style="justify-content:space-between"><div><h2>Spielrunde</h2><p class="small">Wähle 1 bis 10 Automaten. Die aktiven Teilnehmer werden möglichst gleichmäßig mit 4 Personen pro Automat verteilt. Wenn nötig, kommen bis zu 5 Personen auf einen Automaten.</p></div></div><div class="row" style="margin-bottom:14px"><div class="field"><label for="machineCount">Anzahl Automaten</label><select id="machineCount"></select></div><button class="primary" id="drawBtn">Nächste Runde auslosen</button></div><div id="roundInfo" class="small">Noch keine Runde ausgelost.</div><div id="matchList"></div></div>
+<div class="panel"><h3>Regeln</h3><p class="small">Gespielt wird 501 Master Out. Das Ergebnis wird nach dem Match eingetragen, indem du den Sieger auswählst. Die App vergibt automatisch einen Kratzer an den Verlierer. Die Teilnehmer werden auf 1 bis 10 Automaten verteilt, möglichst mit 4 Personen pro Automat und bei Bedarf 5. Bei einer 5er-Gruppe erhält eine Person ein Freilos für die Paarungsrunde, ohne Kratzer.</p></div>
 </section>
 <section id="ranking" class="page hidden"><div class="panel"><h2>Rangliste</h2><div style="overflow:auto"><table><thead><tr><th>Platz</th><th>Name</th><th>Kratzer</th><th>Status</th></tr></thead><tbody id="rankingRows"></tbody></table></div></div></section>
 <section id="settings" class="page hidden"><div class="panel"><h2>Turnier-Einstellungen</h2><div class="row"><div class="field"><label>Turniername</label><input id="tournamentName" placeholder="z. B. Kratzerturnier 2026"></div><button id="saveSettings">Speichern</button></div><p class="small">Spielmodus: 501 Master Out. Für jeden Teilnehmer kannst du 3 oder 4 Kratzer festlegen. Alle Daten werden lokal auf diesem Gerät gespeichert. Für die Nutzung auf mehreren Geräten bitte regelmäßig eine Sicherung exportieren und auf dem anderen Gerät importieren.</p><button class="danger" id="resetBtn">Turnier komplett zurücksetzen</button></div></section>
@@ -53,17 +53,45 @@ function limit(p){return Number(p.scratchLimit)||(p.gender==='f'?4:3)}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function addPlayer(name,scratchLimit){name=name.trim();if(!name)return;if(state.players.length>=60)throw Error('Maximal 60 Teilnehmer erlaubt.');if(state.players.some(p=>p.name.toLowerCase()===name.toLowerCase()))throw Error('Name bereits vorhanden: '+name);state.players.push({id:state.nextId++,name,gender:'',scratchLimit:Number(scratchLimit)||3,scratches:0,out:false})}
 $('addForm').addEventListener('submit',e=>{e.preventDefault();try{addPlayer($('name').value,$('scratchLimit').value);$('name').value='';save()}catch(err){alert(err.message)}});
-function draw(){let ps=active();if(ps.length<2){alert('Es müssen mindestens zwei aktive Teilnehmer vorhanden sein.');return}if(state.matches.some(m=>m.round===state.roundNo&&!m.done)){alert('Bitte zuerst alle Spiele der aktuellen Runde abschließen.');return}
-state.roundNo++;let shuffled=[...ps].sort(()=>Math.random()-.5);let bye=null;if(shuffled.length%2){bye=shuffled.pop();state.rounds.push({round:state.roundNo,bye:bye.id});}
-for(let i=0;i<shuffled.length;i+=2)state.matches.push({id:'m'+Date.now()+'_'+i,round:state.roundNo,a:shuffled[i].id,b:shuffled[i+1].id,done:false,winner:null});
-save()}
+function draw(){
+let ps=active();
+if(ps.length<2){alert('Es müssen mindestens zwei aktive Teilnehmer vorhanden sein.');return}
+if(state.matches.some(m=>m.round===state.roundNo&&!m.done)){alert('Bitte zuerst alle Spiele der aktuellen Runde abschließen.');return}
+let machineCount=Number($('machineCount').value)||1;
+if(machineCount<1||machineCount>10){alert('Bitte 1 bis 10 Automaten auswählen.');return}
+if(ps.length<4*machineCount||ps.length>5*machineCount){
+alert(`Mit ${ps.length} aktiven Teilnehmern sind ${machineCount} Automaten nicht passend. Jeder Automat soll 4 oder 5 Personen bekommen. Bitte wähle zwischen ${Math.max(1,Math.ceil(ps.length/5))} und ${Math.min(10,Math.floor(ps.length/4))} Automaten.`);
+return;
+}
+state.roundNo++;
+let shuffled=[...ps].sort(()=>Math.random()-.5);
+let groups=[];
+let extra=shuffled.length-4*machineCount;
+let cursor=0;
+for(let i=0;i<machineCount;i++){
+let size=4+(i<extra?1:0);
+let group=shuffled.slice(cursor,cursor+size);
+cursor+=size;
+groups.push({machine:i+1,players:group.map(p=>p.id),bye:null});
+}
+let roundRecord={round:state.roundNo,machines:groups};
+for(const group of groups){
+let ids=[...group.players];
+if(ids.length%2)group.bye=ids.pop();
+for(let i=0;i<ids.length;i+=2){
+state.matches.push({id:'m'+Date.now()+'_'+state.matches.length,round:state.roundNo,machine:group.machine,a:ids[i],b:ids[i+1],done:false,winner:null});
+}
+}
+state.rounds.push(roundRecord);
+save()
+}
 $('drawBtn').onclick=draw;
 function finishMatch(id,winnerId){let m=state.matches.find(x=>x.id===id);if(!m||m.done)return;let loserId=m.a===winnerId?m.b:m.a;let loser=state.players.find(p=>p.id===loserId);loser.scratches++;if(loser.scratches>=limit(loser))loser.out=true;m.winner=winnerId;m.done=true;save()}
 function player(id){return state.players.find(p=>p.id===id)}
 function render(){ $('total').textContent=state.players.length;$('remaining').textContent=active().length;$('round').textContent=state.roundNo;$('games').textContent=state.matches.filter(m=>m.done).length;$('countLabel').textContent=state.players.length+' / 60';$('tournamentName').value=state.name;
 $('playerRows').innerHTML=state.players.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${p.scratches} / ${limit(p)}</td><td class="${p.out?'out':'active'}">${p.out?'Ausgeschieden':'Aktiv'}</td><td><div class="actions"><button onclick="editPlayer(${p.id})">Name</button><button class="danger" onclick="removePlayer(${p.id})">×</button></div></td></tr>`).join('');
-let current=state.matches.filter(m=>m.round===state.roundNo);let bye=state.rounds.find(r=>r.round===state.roundNo)?.bye;$('roundInfo').textContent=state.roundNo?`Runde ${state.roundNo} · ${current.filter(m=>m.done).length} von ${current.length} Spielen abgeschlossen${bye?' · Freilos: '+player(bye)?.name:''}`:'Noch keine Runde ausgelost.';
-$('matchList').innerHTML=current.map(m=>{let a=player(m.a),b=player(m.b);return `<div class="match"><div><b>${escapeHtml(a?.name||'')}</b><div class="small">${a?.scratches??0}/${a?limit(a):0} Kratzer</div></div><div class="versus">GEGEN</div><div style="text-align:right"><b>${escapeHtml(b?.name||'')}</b><div class="small">${b?.scratches??0}/${b?limit(b):0} Kratzer</div></div>${m.done?`<div class="small" style="grid-column:1/-1">Sieger: <b>${escapeHtml(player(m.winner)?.name||'')}</b></div>`:`<div class="actions" style="grid-column:1/-1"><button class="primary" onclick="finishMatch('${m.id}',${m.a})"> ${escapeHtml(a?.name||'')} gewinnt</button><button class="primary" onclick="finishMatch('${m.id}',${m.b})">${escapeHtml(b?.name||'')} gewinnt</button></div>`}</div>`}).join('')||'<p class="small">Noch keine Spiele in dieser Runde.</p>';
+let current=state.matches.filter(m=>m.round===state.roundNo);let roundData=(state.rounds||[]).find(r=>r.round===state.roundNo);$('roundInfo').textContent=state.roundNo?`Runde ${state.roundNo} · ${current.filter(m=>m.done).length} von ${current.length} Spielen abgeschlossen · ${roundData?.machines?.length||1} Automaten`:'Noch keine Runde ausgelost.';
+$('matchList').innerHTML=roundData?.machines?.map(g=>{let groupMatches=current.filter(m=>m.machine===g.machine);let names=g.players.map(id=>player(id)?.name).filter(Boolean).join(', ');let byeText=g.bye?` · Freilos: ${escapeHtml(player(g.bye)?.name||'')}`:'';let matchesHtml=groupMatches.map(m=>{let a=player(m.a),b=player(m.b);return `<div class="match"><div><b>${escapeHtml(a?.name||'')}</b><div class="small">${a?.scratches??0}/${a?limit(a):0} Kratzer</div></div><div class="versus">GEGEN</div><div style="text-align:right"><b>${escapeHtml(b?.name||'')}</b><div class="small">${b?.scratches??0}/${b?limit(b):0} Kratzer</div></div>${m.done?`<div class="small" style="grid-column:1/-1">Sieger: <b>${escapeHtml(player(m.winner)?.name||'')}</b></div>`:`<div class="actions" style="grid-column:1/-1"><button class="primary" onclick="finishMatch('${m.id}',${m.a})">${escapeHtml(a?.name||'')} gewinnt</button><button class="primary" onclick="finishMatch('${m.id}',${m.b})">${escapeHtml(b?.name||'')} gewinnt</button></div>`}</div>`}).join('');return `<div class="machine-group"><div class="machine-title">🎯 Automat ${g.machine} · ${g.players.length} Personen</div><div class="machine-players">${names}${byeText}</div>${matchesHtml||'<p class="small">Keine Paarung auf diesem Automaten.</p>'}</div>`}).join('')||'<p class="small">Noch keine Automatenbelegung. Wähle die Anzahl der Automaten und lose die nächste Runde aus.</p>';
 let sorted=[...state.players].sort((a,b)=>Number(a.out)-Number(b.out)||a.scratches-b.scratches||a.name.localeCompare(b.name));$('rankingRows').innerHTML=sorted.map((p,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(p.name)}</td><td>${p.scratches}/${limit(p)}</td><td class="${p.out?'out':'active'}">${p.out?'Ausgeschieden':'Aktiv'}</td></tr>`).join('');
 }
 window.editPlayer=id=>{let p=player(id),n=prompt('Name ändern:',p.name);if(n===null)return;if(n.trim())p.name=n.trim();let l=prompt('Kratzerlimit eingeben: 3 oder 4',String(limit(p)));if(l!==null&&(l==='3'||l==='4'))p.scratchLimit=Number(l);p.out=p.scratches>=limit(p);save()};
@@ -74,6 +102,7 @@ $('resetBtn').onclick=()=>{if(confirm('Wirklich alle Teilnehmer, Spiele und Erge
 $('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='dart-turnier-sicherung.json';a.click();URL.revokeObjectURL(a.href)};
 $('importBtn').onclick=()=>$('importFile').click();
 $('importFile').onchange=async e=>{try{let x=JSON.parse(await e.target.files[0].text());if(!Array.isArray(x.players)||!Array.isArray(x.matches)||x.players.length>60)throw Error();state=x;save();alert('Sicherung importiert.')}catch{alert('Datei ist keine gültige Turnier-Sicherung.')}e.target.value=''};
+for(let i=1;i<=10;i++)$('machineCount').add(new Option(i+' '+(i===1?'Automat':'Automaten'),String(i)));
 render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script></body></html>
