@@ -35,7 +35,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px
 <div class="panel"><div class="row" style="justify-content:space-between"><h2>Teilnehmerliste</h2><span class="pill" id="countLabel">0 / 60</span></div><div style="overflow:auto"><table><thead><tr><th>Name</th><th>Kratzer</th><th>Status</th><th></th></tr></thead><tbody id="playerRows"></tbody></table></div></div>
 </section>
 <section id="matches" class="page hidden">
-<div class="panel"><div class="row" style="justify-content:space-between"><div><h2>Spielrunde</h2><p class="small">Wähle 1 bis 10 Automaten. Die aktiven Teilnehmer werden möglichst gleichmäßig mit 4 Personen pro Automat verteilt. Wenn nötig, kommen bis zu 5 Personen auf einen Automaten.</p></div></div><div class="row" style="margin-bottom:14px"><div class="field"><label for="machineCount">Anzahl Automaten</label><select id="machineCount"></select></div><button class="primary" id="drawBtn">Nächste Runde auslosen</button></div><div id="roundInfo" class="small">Noch keine Runde ausgelost.</div><div id="matchList"></div></div>
+<div class="panel"><div class="row" style="justify-content:space-between"><div><h2>Spielrunde</h2><p class="small">Wähle 1 bis 10 Automaten. Alle aktiven Teilnehmer werden zufällig in Gruppen zu normalerweise 4 Personen eingeteilt. Die Gruppen werden der Reihe nach auf die Automaten verteilt: Automat 1, Automat 2 usw., danach wieder Automat 1. Die letzte Gruppe kann je nach Teilnehmerzahl kleiner oder größer sein.</p></div></div><div class="row" style="margin-bottom:14px"><div class="field"><label for="machineCount">Anzahl Automaten</label><select id="machineCount"></select></div><button class="primary" id="drawBtn">Nächste Runde auslosen</button></div><div id="roundInfo" class="small">Noch keine Runde ausgelost.</div><div id="matchList"></div></div>
 <div class="panel"><h3>Regeln</h3><p class="small">Gespielt wird 501 Master Out. Das Ergebnis wird nach dem Match eingetragen, indem du den Sieger auswählst. Die App vergibt automatisch einen Kratzer an den Verlierer. Die Teilnehmer werden auf 1 bis 10 Automaten verteilt, möglichst mit 4 Personen pro Automat und bei Bedarf 5. Bei einer 5er-Gruppe erhält eine Person ein Freilos für die Paarungsrunde, ohne Kratzer.</p></div>
 </section>
 <section id="ranking" class="page hidden"><div class="panel"><h2>Rangliste</h2><div style="overflow:auto"><table><thead><tr><th>Platz</th><th>Name</th><th>Kratzer</th><th>Status</th></tr></thead><tbody id="rankingRows"></tbody></table></div></div></section>
@@ -59,30 +59,22 @@ if(ps.length<2){alert('Es müssen mindestens zwei aktive Teilnehmer vorhanden se
 if(state.matches.some(m=>m.round===state.roundNo&&!m.done)){alert('Bitte zuerst alle Spiele der aktuellen Runde abschließen.');return}
 let machineCount=Number($('machineCount').value)||1;
 if(machineCount<1||machineCount>10){alert('Bitte 1 bis 10 Automaten auswählen.');return}
-if(ps.length<4*machineCount||ps.length>5*machineCount){
-alert(`Mit ${ps.length} aktiven Teilnehmern sind ${machineCount} Automaten nicht passend. Jeder Automat soll 4 oder 5 Personen bekommen. Bitte wähle zwischen ${Math.max(1,Math.ceil(ps.length/5))} und ${Math.min(10,Math.floor(ps.length/4))} Automaten.`);
-return;
-}
 state.roundNo++;
 let shuffled=[...ps].sort(()=>Math.random()-.5);
 let groups=[];
-let extra=shuffled.length-4*machineCount;
-let cursor=0;
-for(let i=0;i<machineCount;i++){
-let size=4+(i<extra?1:0);
-let group=shuffled.slice(cursor,cursor+size);
-cursor+=size;
-groups.push({machine:i+1,players:group.map(p=>p.id),bye:null});
+for(let cursor=0,groupNo=1;cursor<shuffled.length;cursor+=4,groupNo++){
+  let players=shuffled.slice(cursor,cursor+4);
+  let machine=((groupNo-1)%machineCount)+1;
+  groups.push({machine,groupNo,players:players.map(p=>p.id),bye:null});
 }
-let roundRecord={round:state.roundNo,machines:groups};
 for(const group of groups){
-let ids=[...group.players];
-if(ids.length%2)group.bye=ids.pop();
-for(let i=0;i<ids.length;i+=2){
-state.matches.push({id:'m'+Date.now()+'_'+state.matches.length,round:state.roundNo,machine:group.machine,a:ids[i],b:ids[i+1],done:false,winner:null});
+  let ids=[...group.players];
+  if(ids.length%2)group.bye=ids.pop();
+  for(let i=0;i<ids.length;i+=2){
+    state.matches.push({id:'m'+Date.now()+'_'+state.matches.length,round:state.roundNo,machine:group.machine,groupNo:group.groupNo,a:ids[i],b:ids[i+1],done:false,winner:null});
+  }
 }
-}
-state.rounds.push(roundRecord);
+state.rounds.push({round:state.roundNo,machines:groups,selectedMachines:machineCount});
 save()
 }
 $('drawBtn').onclick=draw;
@@ -90,8 +82,8 @@ function finishMatch(id,winnerId){let m=state.matches.find(x=>x.id===id);if(!m||
 function player(id){return state.players.find(p=>p.id===id)}
 function render(){ $('total').textContent=state.players.length;$('remaining').textContent=active().length;$('round').textContent=state.roundNo;$('games').textContent=state.matches.filter(m=>m.done).length;$('countLabel').textContent=state.players.length+' / 60';$('tournamentName').value=state.name;
 $('playerRows').innerHTML=state.players.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${p.scratches} / ${limit(p)}</td><td class="${p.out?'out':'active'}">${p.out?'Ausgeschieden':'Aktiv'}</td><td><div class="actions"><button onclick="editPlayer(${p.id})">Name</button><button class="danger" onclick="removePlayer(${p.id})">×</button></div></td></tr>`).join('');
-let current=state.matches.filter(m=>m.round===state.roundNo);let roundData=(state.rounds||[]).find(r=>r.round===state.roundNo);$('roundInfo').textContent=state.roundNo?`Runde ${state.roundNo} · ${current.filter(m=>m.done).length} von ${current.length} Spielen abgeschlossen · ${roundData?.machines?.length||1} Automaten`:'Noch keine Runde ausgelost.';
-$('matchList').innerHTML=roundData?.machines?.map(g=>{let groupMatches=current.filter(m=>m.machine===g.machine);let names=g.players.map(id=>player(id)?.name).filter(Boolean).join(', ');let byeText=g.bye?` · Freilos: ${escapeHtml(player(g.bye)?.name||'')}`:'';let matchesHtml=groupMatches.map(m=>{let a=player(m.a),b=player(m.b);return `<div class="match"><div><b>${escapeHtml(a?.name||'')}</b><div class="small">${a?.scratches??0}/${a?limit(a):0} Kratzer</div></div><div class="versus">GEGEN</div><div style="text-align:right"><b>${escapeHtml(b?.name||'')}</b><div class="small">${b?.scratches??0}/${b?limit(b):0} Kratzer</div></div>${m.done?`<div class="small" style="grid-column:1/-1">Sieger: <b>${escapeHtml(player(m.winner)?.name||'')}</b></div>`:`<div class="actions" style="grid-column:1/-1"><button class="primary" onclick="finishMatch('${m.id}',${m.a})">${escapeHtml(a?.name||'')} gewinnt</button><button class="primary" onclick="finishMatch('${m.id}',${m.b})">${escapeHtml(b?.name||'')} gewinnt</button></div>`}</div>`}).join('');return `<div class="machine-group"><div class="machine-title">🎯 Automat ${g.machine} · ${g.players.length} Personen</div><div class="machine-players">${names}${byeText}</div>${matchesHtml||'<p class="small">Keine Paarung auf diesem Automaten.</p>'}</div>`}).join('')||'<p class="small">Noch keine Automatenbelegung. Wähle die Anzahl der Automaten und lose die nächste Runde aus.</p>';
+let current=state.matches.filter(m=>m.round===state.roundNo);let roundData=(state.rounds||[]).find(r=>r.round===state.roundNo);$('roundInfo').textContent=state.roundNo?`Runde ${state.roundNo} · ${current.filter(m=>m.done).length} von ${current.length} Spielen abgeschlossen · ${roundData?.selectedMachines||1} Automaten · ${roundData?.machines?.length||0} Gruppen`:'Noch keine Runde ausgelost.';
+$('matchList').innerHTML=roundData?.machines?.map(g=>{let groupMatches=current.filter(m=>m.machine===g.machine&&m.groupNo===g.groupNo);let names=g.players.map(id=>player(id)?.name).filter(Boolean).join(', ');let byeText=g.bye?` · Freilos: ${escapeHtml(player(g.bye)?.name||'')}`:'';let matchesHtml=groupMatches.map(m=>{let a=player(m.a),b=player(m.b);return `<div class="match"><div><b>${escapeHtml(a?.name||'')}</b><div class="small">${a?.scratches??0}/${a?limit(a):0} Kratzer</div></div><div class="versus">GEGEN</div><div style="text-align:right"><b>${escapeHtml(b?.name||'')}</b><div class="small">${b?.scratches??0}/${b?limit(b):0} Kratzer</div></div>${m.done?`<div class="small" style="grid-column:1/-1">Sieger: <b>${escapeHtml(player(m.winner)?.name||'')}</b></div>`:`<div class="actions" style="grid-column:1/-1"><button class="primary" onclick="finishMatch('${m.id}',${m.a})">${escapeHtml(a?.name||'')} gewinnt</button><button class="primary" onclick="finishMatch('${m.id}',${m.b})">${escapeHtml(b?.name||'')} gewinnt</button></div>`}</div>`}).join('');return `<div class="machine-group"><div class="machine-title">🎯 Automat ${g.machine} · Gruppe ${g.groupNo} · ${g.players.length} Personen</div><div class="machine-players">${names}${byeText}</div>${matchesHtml||'<p class="small">Keine Paarung in dieser Gruppe.</p>'}</div>`}).join('')||'<p class="small">Noch keine Automatenbelegung. Wähle die Anzahl der Automaten und lose die nächste Runde aus.</p>';
 let sorted=[...state.players].sort((a,b)=>Number(a.out)-Number(b.out)||a.scratches-b.scratches||a.name.localeCompare(b.name));$('rankingRows').innerHTML=sorted.map((p,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(p.name)}</td><td>${p.scratches}/${limit(p)}</td><td class="${p.out?'out':'active'}">${p.out?'Ausgeschieden':'Aktiv'}</td></tr>`).join('');
 }
 window.editPlayer=id=>{let p=player(id),n=prompt('Name ändern:',p.name);if(n===null)return;if(n.trim())p.name=n.trim();let l=prompt('Kratzerlimit eingeben: 3 oder 4',String(limit(p)));if(l!==null&&(l==='3'||l==='4'))p.scratchLimit=Number(l);p.out=p.scratches>=limit(p);save()};
