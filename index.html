@@ -42,6 +42,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px
 <section id="settings" class="page hidden"><div class="panel"><h2>Turnier-Einstellungen</h2><div class="row"><div class="field"><label>Turniername</label><input id="tournamentName" placeholder="z. B. Kratzerturnier 2026"></div><button id="saveSettings">Speichern</button></div><p class="small">Spielmodus: 501 Master Out. Für jeden Teilnehmer kannst du 3 oder 4 Kratzer festlegen. Alle Daten werden lokal auf diesem Gerät gespeichert. Für die Nutzung auf mehreren Geräten bitte regelmäßig eine Sicherung exportieren und auf dem anderen Gerät importieren.</p><button class="danger" id="resetBtn">Turnier komplett zurücksetzen</button></div></section>
 </main>
 <script>
+const $=id=>document.getElementById(id);
 const KEY='dartKratzerV1', HISTORY_KEY='dartKratzerUndoV1', MAX_UNDO=50;
 let state=load();
 function fresh(){return {name:'Dart Kratzer Turnier',players:[],rounds:[],matches:[],nextId:1,roundNo:0}}
@@ -73,7 +74,6 @@ function undoLast(){
   }
 }
 $('undoBtn').onclick=undoLast;
-const $=id=>document.getElementById(id);
 function active(){return state.players.filter(p=>!p.out)}
 function limit(p){return Number(p.scratchLimit)||(p.gender==='f'?4:3)}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
