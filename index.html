@@ -48,10 +48,10 @@ let state=load();
 function fresh(){return {name:'Dart Kratzer Turnier',players:[],rounds:[],matches:[],nextId:1,roundNo:0}}
 function load(){try{let x=JSON.parse(localStorage.getItem(KEY))||fresh();(x.players||[]).forEach(p=>{if(!p.scratchLimit)p.scratchLimit=p.gender==='f'?4:3});return x}catch{return fresh()}}
 function getHistory(){try{return JSON.parse(localStorage.getItem(HISTORY_KEY))||[]}catch{return []}}
-function save(){
+function save(recordHistory=true){
   const previous=localStorage.getItem(KEY);
   const next=JSON.stringify(state);
-  if(previous && previous!==next){
+  if(recordHistory && previous && previous!==next){
     const history=getHistory();
     history.push(previous);
     if(history.length>MAX_UNDO)history.splice(0,history.length-MAX_UNDO);
@@ -127,7 +127,9 @@ function resetCurrentRound(){
   state.rounds=[];
   state.roundNo=0;
   state.players.forEach(p=>{p.scratches=0;p.out=false;});
-  save();
+  save(false);
+  localStorage.setItem(HISTORY_KEY,'[]');
+  render();
   alert('Alle Spielrunden und Kratzer wurden zurückgesetzt. Die Teilnehmerliste bleibt erhalten.');
 }
 $('resetRoundBtn').onclick=resetCurrentRound;
