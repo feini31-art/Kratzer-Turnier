@@ -139,20 +139,17 @@ function resetCurrentRound(){
   alert('Alle Spielrunden und Kratzer wurden zurückgesetzt. Die Teilnehmerliste bleibt erhalten.');
 }
 $('resetRoundBtn').onclick=resetCurrentRound;
-function finishMatch(id,winnerId){
+function finishMatch(id,scratchId){
   let m=state.matches.find(x=>x.id===id);if(!m||m.done)return;
   const ids=Array.isArray(m.players)?m.players:[m.a,m.b];
-  if(!ids.includes(winnerId))return;
-  for(const loserId of ids){
-    if(loserId===winnerId)continue;
-    const loser=player(loserId);if(!loser)continue;
-    loser.scratches++;if(loser.scratches>=limit(loser))loser.out=true;
-  }
-  m.winner=winnerId;m.done=true;save()
+  if(!ids.includes(scratchId))return;
+  const scratched=player(scratchId);if(!scratched)return;
+  scratched.scratches++;if(scratched.scratches>=limit(scratched))scratched.out=true;
+  m.scratchPlayer=scratchId;m.done=true;save()
 }
 function player(id){return state.players.find(p=>p.id===id)}
 function render(){ $('undoBtn').disabled=getHistory().length===0; $('total').textContent=state.players.length;$('remaining').textContent=active().length;$('round').textContent=state.roundNo;$('games').textContent=state.matches.filter(m=>m.done).length;$('countLabel').textContent=state.players.length+' / 60';$('tournamentName').value=state.name;
-const locked=participantsLocked();$('addForm').querySelectorAll('input,select,button').forEach(el=>el.disabled=locked);$('addForm').querySelector('button').title=locked?'Nach Rundenstart gesperrt':'';$('playerRows').innerHTML=state.players.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td>${p.scratches} / ${limit(p)}</td><td class="${p.out?'out':'active'}">${p.out?'Ausgeschieden':'Aktiv'}</td><td><div class="actions"><button onclick="editPlayer(${p.id})" ${locked?'disabled title="Nach Rundenstart gesperrt"':''}>Name</button><button class="danger" onclick="removePlayer(${p.id})" ${locked?'disabled title="Nach Rundenstart gesperrt"':''}>×</button></div></td></tr>`).join('');
+const locked=participantsLocked();$('addForm').querySelectorAll('input,select,button').forEach(el=>el.disabled=locked);$('addForm').querySelector('button').title=locked?'Nach Rundenstart gesperrt':'';$('playerRows').innerHTML=state.players.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td><div class="actions" style="align-items:center"><span>${p.scratches} / ${limit(p)}</span><button onclick="editLimit(${p.id})" ${locked?'disabled title="Nach Rundenstart gesperrt"':''}>Limit 3/4 ändern</button></div></td><td class="${p.out?'out':'active'}">${p.out?'Ausgeschieden':'Aktiv'}</td><td><div class="actions"><button onclick="editPlayer(${p.id})" ${locked?'disabled title="Nach Rundenstart gesperrt"':''}>Name</button><button class="danger" onclick="removePlayer(${p.id})" ${locked?'disabled title="Nach Rundenstart gesperrt"':''}>×</button></div></td></tr>`).join('');
 let current=state.matches.filter(m=>m.round===state.roundNo);let roundData=(state.rounds||[]).find(r=>r.round===state.roundNo);$('roundInfo').textContent=state.roundNo?`Runde ${state.roundNo} · ${current.filter(m=>m.done).length} von ${current.length} Spielen abgeschlossen · ${roundData?.selectedMachines||1} Automaten · ${roundData?.machines?.length||0} Gruppen`:'Noch keine Runde ausgelost.';
 $('matchList').innerHTML=roundData?.machines?.map(g=>{
   let groupMatches=current.filter(m=>m.machine===g.machine&&m.groupNo===g.groupNo);
@@ -161,14 +158,15 @@ $('matchList').innerHTML=roundData?.machines?.map(g=>{
     const ids=Array.isArray(m.players)?m.players:[m.a,m.b];
     const groupPlay=ids.length===3||ids.length===5;
     const contestants=ids.map(id=>{const p=player(id);return `<div><b>${escapeHtml(p?.name||'')}</b><div class="small">${p?.scratches??0}/${p?limit(p):0} Kratzer</div></div>`}).join('');
-    const buttons=ids.map(id=>`<button class="primary" onclick="finishMatch('${m.id}',${id})">${escapeHtml(player(id)?.name||'')} gewinnt</button>`).join('');
-    return `<div class="match" style="grid-template-columns:repeat(${Math.min(ids.length,3)},minmax(0,1fr));"><div style="grid-column:1/-1" class="versus">${groupPlay?'ALLE SPIELEN GEMEINSAM':'GEGEN'}</div>${contestants}${m.done?`<div class="small" style="grid-column:1/-1">Sieger: <b>${escapeHtml(player(m.winner)?.name||'')}</b></div>`:`<div class="actions" style="grid-column:1/-1">${buttons}</div>`}</div>`;
+    const buttons=ids.map(id=>`<button class="primary" onclick="finishMatch('${m.id}',${id})">${escapeHtml(player(id)?.name||'')} bekommt Kratzer</button>`).join('');
+    return `<div class="match" style="grid-template-columns:repeat(${Math.min(ids.length,3)},minmax(0,1fr));"><div style="grid-column:1/-1" class="versus">${groupPlay?'ALLE SPIELEN GEMEINSAM':'GEGEN'}</div>${contestants}${m.done?`<div class="small" style="grid-column:1/-1">Kratzer erhalten: <b>${escapeHtml(player(m.scratchPlayer)?.name||'')}</b></div>`:`<div class="actions" style="grid-column:1/-1">${buttons}</div>`}</div>`;
   }).join('');
   return `<div class="machine-group"><div class="machine-title">🎯 Automat ${g.machine} · Gruppe ${g.groupNo} · ${g.players.length} Personen</div><div class="machine-players">${names}</div>${matchesHtml||'<p class="small">Keine Paarung in dieser Gruppe.</p>'}</div>`
 }).join('')||'<p class="small">Noch keine Automatenbelegung. Wähle die Anzahl der Automaten und lose die nächste Runde aus.</p>';
 let sorted=[...state.players].sort((a,b)=>Number(a.out)-Number(b.out)||a.scratches-b.scratches||a.name.localeCompare(b.name));$('rankingRows').innerHTML=sorted.map((p,i)=>`<tr><td>${i+1}</td><td>${escapeHtml(p.name)}</td><td>${p.scratches}/${limit(p)}</td><td class="${p.out?'out':'active'}">${p.out?'Ausgeschieden':'Aktiv'}</td></tr>`).join('');
 }
-window.editPlayer=id=>{if(participantsLocked()){alert('Eine Spielrunde wurde bereits gestartet. Name und Kratzerlimit sind jetzt gesperrt. Setze zuerst alle Spielrunden zurück.');return}let p=player(id);if(!p)return;let n=prompt('Name ändern:',p.name);if(n===null)return;if(n.trim())p.name=n.trim();let l=prompt('Grund-Kratzerlimit eingeben: 3 oder 4',String(limit(p)));if(l!==null&&(l==='3'||l==='4'))p.scratchLimit=Number(l);save()};
+window.editPlayer=id=>{if(participantsLocked()){alert('Eine Spielrunde wurde bereits gestartet. Namen sind jetzt gesperrt. Setze zuerst alle Spielrunden zurück.');return}let p=player(id);if(!p)return;let n=prompt('Name ändern:',p.name);if(n===null)return;if(n.trim())p.name=n.trim();save()};
+window.editLimit=id=>{if(participantsLocked()){alert('Nach dem Start der ersten Spielrunde sind Kratzerlimits gesperrt.');return}let p=player(id);if(!p)return;let l=prompt('Neues Kratzerlimit eingeben: 3 oder 4',String(limit(p)));if(l===null)return;if(l!=='3'&&l!=='4'){alert('Bitte nur 3 oder 4 eingeben.');return}p.scratchLimit=Number(l);save()};
 window.removePlayer=id=>{if(participantsLocked()){alert('Eine Spielrunde wurde bereits gestartet. Teilnehmer können erst nach dem vollständigen Zurücksetzen aller Spielrunden geändert werden.');return}if(confirm('Teilnehmer wirklich löschen?')){state.players=state.players.filter(p=>p.id!==id);save()}};
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(x=>x.classList.toggle('hidden',x.id!==b.dataset.tab))});
 $('saveSettings').onclick=()=>{state.name=$('tournamentName').value.trim()||'Dart Kratzer Turnier';save();alert('Einstellungen gespeichert.')};
