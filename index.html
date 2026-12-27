@@ -36,7 +36,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px
 </section>
 <section id="matches" class="page hidden">
 <div class="panel"><div class="row" style="justify-content:space-between"><div><h2>Spielrunde</h2><p class="small">Wähle 1 bis 10 Automaten. Alle aktiven Teilnehmer werden zufällig auf die ausgewählten Automaten verteilt. Pro Automat spielen möglichst 4 Personen. Die Gruppen werden so ausgeglichen, dass am Ende nur Gruppen mit 3, 4 oder 5 Personen entstehen. Jeder Teilnehmer ist genau einmal in der Runde dabei.</p></div></div><div class="row" style="margin-bottom:14px"><div class="field"><label for="machineCount">Anzahl Automaten</label><select id="machineCount"></select></div><button class="primary" id="drawBtn">Nächste Runde auslosen</button><button class="danger" id="resetRoundBtn">Alle Spielrunden zurücksetzen 🔒</button></div><div id="roundInfo" class="small">Noch keine Runde ausgelost.</div><div id="matchList"></div></div>
-<div class="panel"><h3>Regeln</h3><p class="small">Gespielt wird 501 Master Out. Das Ergebnis wird nach dem Match eingetragen, indem du den Sieger auswählst. Die App vergibt automatisch einen Kratzer an den Verlierer. Die Teilnehmer werden zufällig in möglichst gleich große Gruppen zu 4 Personen eingeteilt. Wenn die Teilnehmerzahl nicht aufgeht, können Gruppen mit 3 oder 5 Personen entstehen. Bei Gruppen mit 3 oder 5 Personen spielen alle gemeinsam an einem Automaten. Es gibt keine Freilose. Der ausgewählte Sieger erhält keinen Kratzer, alle anderen erhalten einen Kratzer.</p></div>
+<div class="panel"><h3>Regeln</h3><p class="small">Gespielt wird 501 Master Out. Nach dem Match markierst du direkt den oder die Spieler, die einen Kratzer bekommen. Alle anderen erhalten keinen Kratzer. Die Teilnehmer werden zufällig in möglichst gleich große Gruppen zu 4 Personen eingeteilt. Wenn die Teilnehmerzahl nicht aufgeht, können Gruppen mit 3 oder 5 Personen entstehen. Bei Gruppen mit 3 oder 5 Personen spielen alle gemeinsam an einem Automaten. Es gibt keine Freilose. Der Gewinner erhält keinen Kratzer. Anschließend wählst du den oder die schlechtesten Spieler aus, die einen Kratzer bekommen.</p></div>
 </section>
 <section id="ranking" class="page hidden"><div class="panel"><h2>Rangliste</h2><div style="overflow:auto"><table><thead><tr><th>Platz</th><th>Name</th><th>Kratzer</th><th>Status</th></tr></thead><tbody id="rankingRows"></tbody></table></div></div></section>
 <section id="settings" class="page hidden"><div class="panel"><h2>Turnier-Einstellungen</h2><div class="row"><div class="field"><label>Turniername</label><input id="tournamentName" placeholder="z. B. Kratzerturnier 2026"></div><button id="saveSettings">Speichern</button></div><p class="small">Spielmodus: 501 Master Out. Für jeden Teilnehmer kannst du 3 oder 4 Kratzer festlegen. Alle Daten werden lokal auf diesem Gerät gespeichert. Für die Nutzung auf mehreren Geräten bitte regelmäßig eine Sicherung exportieren und auf dem anderen Gerät importieren.</p><button class="danger" id="resetBtn">Turnier komplett zurücksetzen</button></div></section>
@@ -133,17 +133,27 @@ function resetCurrentRound(){
   alert('Alle Spielrunden und Kratzer wurden zurückgesetzt. Die Teilnehmerliste bleibt erhalten.');
 }
 $('resetRoundBtn').onclick=resetCurrentRound;
-function finishMatch(id,winnerId){
+function toggleScratchSelection(id,playerId){
+  const m=state.matches.find(x=>x.id===id);if(!m||m.done)return;
+  const ids=Array.isArray(m.players)?m.players:[m.a,m.b];if(!ids.includes(playerId))return;
+  const selected=new Set(m.selectedScratchIds||[]);
+  if(selected.has(playerId))selected.delete(playerId);else selected.add(playerId);
+  m.selectedScratchIds=[...selected];
+  save();
+}
+function finishMatch(id){
   const m=state.matches.find(x=>x.id===id);if(!m||m.done)return;
   const ids=Array.isArray(m.players)?m.players:[m.a,m.b];
-  if(!ids.includes(winnerId))return;
-  for(const id of ids){
-    if(id===winnerId)continue;
-    const scratched=player(id);if(!scratched)continue;
+  const scratchedIds=(m.selectedScratchIds||[]).filter(pid=>ids.includes(pid));
+  if(!scratchedIds.length){alert('Bitte wähle mindestens einen Spieler aus, der einen Kratzer bekommt.');return;}
+  if(!confirm('Auswahl bestätigen? Nur die markierten Spieler bekommen einen Kratzer.'))return;
+  for(const pid of scratchedIds){
+    const scratched=player(pid);if(!scratched)continue;
     scratched.scratches++;if(scratched.scratches>=limit(scratched))scratched.out=true;
   }
-  m.winner=winnerId;m.done=true;save()
+  m.winner=null;m.scratchedIds=scratchedIds;m.done=true;delete m.pendingWinner;delete m.selectedScratchIds;save()
 }
+
 function player(id){return state.players.find(p=>p.id===id)}
 function render(){ $('undoBtn').disabled=getHistory().length===0; $('total').textContent=state.players.length;$('remaining').textContent=active().length;$('round').textContent=state.roundNo;$('games').textContent=state.matches.filter(m=>m.done).length;$('countLabel').textContent=state.players.length+' / 60';$('tournamentName').value=state.name;
 const locked=participantsLocked();$('addForm').querySelectorAll('input,select,button').forEach(el=>el.disabled=locked);$('addForm').querySelector('button').title=locked?'Nach Rundenstart gesperrt':'';$('playerRows').innerHTML=state.players.map(p=>`<tr><td>${escapeHtml(p.name)}</td><td><div class="actions" style="align-items:center"><span>${p.scratches} / ${limit(p)}</span><button onclick="editLimit(${p.id})" ${locked?'disabled title="Nach Rundenstart gesperrt"':''}>Ändern</button></div></td><td class="${p.out?'out':'active'}">${p.out?'Ausgeschieden':'Aktiv'}</td><td><div class="actions"><button onclick="editPlayer(${p.id})" ${locked?'disabled title="Nach Rundenstart gesperrt"':''}>Name</button><button class="danger" onclick="removePlayer(${p.id})" ${locked?'disabled title="Nach Rundenstart gesperrt"':''}>×</button></div></td></tr>`).join('');
@@ -155,8 +165,10 @@ $('matchList').innerHTML=roundData?.machines?.map(g=>{
     const ids=Array.isArray(m.players)?m.players:[m.a,m.b];
     const groupPlay=true;
     const contestants=ids.map(id=>{const p=player(id);return `<div><b>${escapeHtml(p?.name||'')}</b><div class="small">${p?.scratches??0}/${p?limit(p):0} Kratzer</div></div>`}).join('');
-    const buttons=ids.map(id=>`<button class="primary" onclick="finishMatch('${m.id}',${id})">${escapeHtml(player(id)?.name||'')} gewinnt</button>`).join('');
-    return `<div class="match" style="grid-template-columns:repeat(${Math.min(ids.length,3)},minmax(0,1fr));"><div style="grid-column:1/-1" class="versus">${groupPlay?'ALLE SPIELEN GEMEINSAM':'GEGEN'}</div>${contestants}${m.done?`<div class="small" style="grid-column:1/-1">Gewinner: <b>${escapeHtml(player(m.winner)?.name||'')}</b>. Alle anderen in dieser Gruppe erhalten je einen Kratzer.</div>`:`<div class="small" style="grid-column:1/-1">Wähle den Gewinner. Alle anderen Teilnehmer dieser Gruppe bekommen je einen Kratzer.</div><div class="actions" style="grid-column:1/-1">${buttons}</div>`}</div>`;
+    const selected=m.selectedScratchIds||[];
+    const scratchChoices=`<div class="small" style="grid-column:1/-1"><b>Wer bekommt einen Kratzer?</b> Markiere einen oder mehrere Teilnehmer:</div><div class="actions" style="grid-column:1/-1">${ids.map(id=>`<button class="${selected.includes(id)?'danger':' '}" onclick="toggleScratchSelection('${m.id}',${id})">${selected.includes(id)?'✓ ':''}${escapeHtml(player(id)?.name||'')} bekommt Kratzer</button>`).join('')}</div><div class="actions" style="grid-column:1/-1"><button class="primary" onclick="finishMatch('${m.id}')">Kratzer bestätigen</button></div>`;
+    const scratchedNames=(m.scratchedIds||[]).map(id=>escapeHtml(player(id)?.name||'')).join(', ');
+    return `<div class="match" style="grid-template-columns:repeat(${Math.min(ids.length,3)},minmax(0,1fr));"><div style="grid-column:1/-1" class="versus">ALLE SPIELEN GEMEINSAM</div>${contestants}${m.done?`<div class="small" style="grid-column:1/-1">Kratzer erhalten: ${scratchedNames||'niemand'}.</div>`:`<div class="small" style="grid-column:1/-1">Markiere die Spieler, die einen Kratzer bekommen.</div>${scratchChoices}`}</div>`;
   }).join('');
   return `<div class="machine-group"><div class="machine-title">🎯 Automat ${g.machine} · Gruppe ${g.groupNo} · ${g.players.length} Personen</div><div class="machine-players">${names}</div>${matchesHtml||'<p class="small">Keine Paarung in dieser Gruppe.</p>'}</div>`
 }).join('')||'<p class="small">Noch keine Automatenbelegung. Wähle die Anzahl der Automaten und lose die nächste Runde aus.</p>';
