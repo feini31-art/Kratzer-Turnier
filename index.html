@@ -35,7 +35,7 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px
 <div class="panel"><div class="row" style="justify-content:space-between"><h2>Teilnehmerliste</h2><span class="pill" id="countLabel">0 / 60</span></div><div style="overflow:auto"><table><thead><tr><th>Name</th><th>Kratzer</th><th>Status</th><th></th></tr></thead><tbody id="playerRows"></tbody></table></div></div>
 </section>
 <section id="matches" class="page hidden">
-<div class="panel"><div class="row" style="justify-content:space-between"><div><h2>Spielrunde</h2><p class="small">Wähle 1 bis 10 Automaten. Alle aktiven Teilnehmer werden zufällig auf die ausgewählten Automaten verteilt. Pro Automat spielen möglichst 4 Personen. Die Gruppen werden so ausgeglichen, dass am Ende nur Gruppen mit 3, 4 oder 5 Personen entstehen. Jeder Teilnehmer ist genau einmal in der Runde dabei.</p></div></div><div class="row" style="margin-bottom:14px"><div class="field"><label for="machineCount">Anzahl Automaten</label><select id="machineCount"></select></div><button class="primary" id="drawBtn">Nächste Runde auslosen</button><button class="danger" id="resetRoundBtn">Spielrunde zurücksetzen 🔒</button></div><div id="roundInfo" class="small">Noch keine Runde ausgelost.</div><div id="matchList"></div></div>
+<div class="panel"><div class="row" style="justify-content:space-between"><div><h2>Spielrunde</h2><p class="small">Wähle 1 bis 10 Automaten. Alle aktiven Teilnehmer werden zufällig auf die ausgewählten Automaten verteilt. Pro Automat spielen möglichst 4 Personen. Die Gruppen werden so ausgeglichen, dass am Ende nur Gruppen mit 3, 4 oder 5 Personen entstehen. Jeder Teilnehmer ist genau einmal in der Runde dabei.</p></div></div><div class="row" style="margin-bottom:14px"><div class="field"><label for="machineCount">Anzahl Automaten</label><select id="machineCount"></select></div><button class="primary" id="drawBtn">Nächste Runde auslosen</button><button class="danger" id="resetRoundBtn">Alle Spielrunden zurücksetzen 🔒</button></div><div id="roundInfo" class="small">Noch keine Runde ausgelost.</div><div id="matchList"></div></div>
 <div class="panel"><h3>Regeln</h3><p class="small">Gespielt wird 501 Master Out. Das Ergebnis wird nach dem Match eingetragen, indem du den Sieger auswählst. Die App vergibt automatisch einen Kratzer an den Verlierer. Die Teilnehmer werden zufällig in möglichst gleich große Gruppen zu 4 Personen eingeteilt. Wenn die Teilnehmerzahl nicht aufgeht, können Gruppen mit 3 oder 5 Personen entstehen. Bei Gruppen mit ungerader Personenzahl erhält eine Person ein Freilos für die Paarungsrunde, ohne Kratzer.</p></div>
 </section>
 <section id="ranking" class="page hidden"><div class="panel"><h2>Rangliste</h2><div style="overflow:auto"><table><thead><tr><th>Platz</th><th>Name</th><th>Kratzer</th><th>Status</th></tr></thead><tbody id="rankingRows"></tbody></table></div></div></section>
@@ -116,18 +116,19 @@ save()
 }
 $('drawBtn').onclick=draw;
 function resetCurrentRound(){
-  const roundData=(state.rounds||[]).find(r=>r.round===state.roundNo);
-  if(!roundData){alert('Es gibt keine Spielrunde zum Zurücksetzen.');return}
-  const password=prompt('Passwort eingeben, um die Spielrunde zurückzusetzen:');
+  if(!(state.rounds||[]).length && !(state.matches||[]).length && state.players.every(p=>Number(p.scratches||0)===0&&!p.out)){
+    alert('Es gibt keine Spielrunden oder Kratzer zum Zurücksetzen.');return;
+  }
+  const password=prompt('Passwort eingeben, um ALLE Spielrunden und Kratzer zurückzusetzen:');
   if(password===null)return;
   if(password!=='2015'){alert('Falsches Passwort.');return}
-  if(!confirm('Diese Spielrunde und alle darin vergebenen Kratzer wirklich zurücksetzen?'))return;
-  const snapshots=roundData.playerStates||{};
-  state.players.forEach(p=>{const old=snapshots[p.id];if(old){p.scratches=old.scratches;p.out=old.out;}});
-  state.matches=state.matches.filter(m=>m.round!==state.roundNo);
-  state.rounds=state.rounds.filter(r=>r.round!==state.roundNo);
-  state.roundNo=Math.max(0,state.roundNo-1);
+  if(!confirm('Wirklich ALLE Spielrunden, sämtliche Spielergebnisse und alle Kratzer zurücksetzen? Teilnehmer und ihre Kratzerlimits bleiben erhalten.'))return;
+  state.matches=[];
+  state.rounds=[];
+  state.roundNo=0;
+  state.players.forEach(p=>{p.scratches=0;p.out=false;});
   save();
+  alert('Alle Spielrunden und Kratzer wurden zurückgesetzt. Die Teilnehmerliste bleibt erhalten.');
 }
 $('resetRoundBtn').onclick=resetCurrentRound;
 function finishMatch(id,winnerId){let m=state.matches.find(x=>x.id===id);if(!m||m.done)return;let loserId=m.a===winnerId?m.b:m.a;let loser=state.players.find(p=>p.id===loserId);loser.scratches++;if(loser.scratches>=limit(loser))loser.out=true;m.winner=winnerId;m.done=true;save()}
