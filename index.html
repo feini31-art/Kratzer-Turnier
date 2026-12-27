@@ -35,8 +35,8 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:11px 8px
 <div class="panel"><div class="row" style="justify-content:space-between"><h2>Teilnehmerliste</h2><span class="pill" id="countLabel">0 / 60</span></div><div style="overflow:auto"><table><thead><tr><th>Name</th><th>Kratzer</th><th>Status</th><th></th></tr></thead><tbody id="playerRows"></tbody></table></div></div>
 </section>
 <section id="matches" class="page hidden">
-<div class="panel"><div class="row" style="justify-content:space-between"><div><h2>Spielrunde</h2><p class="small">Wähle 1 bis 10 Automaten. Alle aktiven Teilnehmer werden zufällig in Gruppen zu normalerweise 4 Personen eingeteilt. Die Gruppen werden der Reihe nach auf die Automaten verteilt: Automat 1, Automat 2 usw., danach wieder Automat 1. Die letzte Gruppe kann je nach Teilnehmerzahl kleiner oder größer sein.</p></div></div><div class="row" style="margin-bottom:14px"><div class="field"><label for="machineCount">Anzahl Automaten</label><select id="machineCount"></select></div><button class="primary" id="drawBtn">Nächste Runde auslosen</button></div><div id="roundInfo" class="small">Noch keine Runde ausgelost.</div><div id="matchList"></div></div>
-<div class="panel"><h3>Regeln</h3><p class="small">Gespielt wird 501 Master Out. Das Ergebnis wird nach dem Match eingetragen, indem du den Sieger auswählst. Die App vergibt automatisch einen Kratzer an den Verlierer. Die Teilnehmer werden auf 1 bis 10 Automaten verteilt, möglichst mit 4 Personen pro Automat und bei Bedarf 5. Bei einer 5er-Gruppe erhält eine Person ein Freilos für die Paarungsrunde, ohne Kratzer.</p></div>
+<div class="panel"><div class="row" style="justify-content:space-between"><div><h2>Spielrunde</h2><p class="small">Wähle 1 bis 10 Automaten. Alle aktiven Teilnehmer werden zufällig auf die ausgewählten Automaten verteilt. Pro Automat spielen möglichst 4 Personen. Die Gruppen werden so ausgeglichen, dass am Ende nur Gruppen mit 3, 4 oder 5 Personen entstehen. Jeder Teilnehmer ist genau einmal in der Runde dabei.</p></div></div><div class="row" style="margin-bottom:14px"><div class="field"><label for="machineCount">Anzahl Automaten</label><select id="machineCount"></select></div><button class="primary" id="drawBtn">Nächste Runde auslosen</button></div><div id="roundInfo" class="small">Noch keine Runde ausgelost.</div><div id="matchList"></div></div>
+<div class="panel"><h3>Regeln</h3><p class="small">Gespielt wird 501 Master Out. Das Ergebnis wird nach dem Match eingetragen, indem du den Sieger auswählst. Die App vergibt automatisch einen Kratzer an den Verlierer. Die Teilnehmer werden zufällig in möglichst gleich große Gruppen zu 4 Personen eingeteilt. Wenn die Teilnehmerzahl nicht aufgeht, können Gruppen mit 3 oder 5 Personen entstehen. Bei Gruppen mit ungerader Personenzahl erhält eine Person ein Freilos für die Paarungsrunde, ohne Kratzer.</p></div>
 </section>
 <section id="ranking" class="page hidden"><div class="panel"><h2>Rangliste</h2><div style="overflow:auto"><table><thead><tr><th>Platz</th><th>Name</th><th>Kratzer</th><th>Status</th></tr></thead><tbody id="rankingRows"></tbody></table></div></div></section>
 <section id="settings" class="page hidden"><div class="panel"><h2>Turnier-Einstellungen</h2><div class="row"><div class="field"><label>Turniername</label><input id="tournamentName" placeholder="z. B. Kratzerturnier 2026"></div><button id="saveSettings">Speichern</button></div><p class="small">Spielmodus: 501 Master Out. Für jeden Teilnehmer kannst du 3 oder 4 Kratzer festlegen. Alle Daten werden lokal auf diesem Gerät gespeichert. Für die Nutzung auf mehreren Geräten bitte regelmäßig eine Sicherung exportieren und auf dem anderen Gerät importieren.</p><button class="danger" id="resetBtn">Turnier komplett zurücksetzen</button></div></section>
@@ -87,9 +87,19 @@ let machineCount=Number($('machineCount').value)||1;
 if(machineCount<1||machineCount>10){alert('Bitte 1 bis 10 Automaten auswählen.');return}
 state.roundNo++;
 let shuffled=[...ps].sort(()=>Math.random()-.5);
+// Gruppen möglichst gleichmäßig auf 4 Personen verteilen.
+// Die Gruppengröße liegt (ab 3 Teilnehmern) zwischen 3 und 5.
+let groupCount=Math.max(1,Math.round(shuffled.length/4));
+while(groupCount>1 && Math.floor(shuffled.length/groupCount)<3)groupCount--;
+while(Math.ceil(shuffled.length/groupCount)>5)groupCount++;
+let baseSize=Math.floor(shuffled.length/groupCount);
+let extra=shuffled.length%groupCount;
 let groups=[];
-for(let cursor=0,groupNo=1;cursor<shuffled.length;cursor+=4,groupNo++){
-  let players=shuffled.slice(cursor,cursor+4);
+let cursor=0;
+for(let groupNo=1;groupNo<=groupCount;groupNo++){
+  let size=baseSize+(groupNo<=extra?1:0);
+  let players=shuffled.slice(cursor,cursor+size);
+  cursor+=size;
   let machine=((groupNo-1)%machineCount)+1;
   groups.push({machine,groupNo,players:players.map(p=>p.id),bye:null});
 }
